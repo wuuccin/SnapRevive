@@ -181,7 +181,6 @@ EMBEDDING_MODEL=text-embedding-v3
 RERANK_MODEL=qwen-plus
 PORT=3000
 SERVE_STATIC=0
-UPLOAD_DIR=./data/uploads
 ```
 
 - [ ] **Step 6: 验证 pnpm 能识别 workspace**
