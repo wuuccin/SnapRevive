@@ -30,4 +30,5 @@ export const api = {
   imageUrl: (id: string) =>
     `/api/shots/${id}/image?session=${encodeURIComponent(getSessionId())}`,
   reset: () => request<{ ok: true }>("/api/demo/reset", { method: "POST" }),
+  seed: () => request<{ seeded: number; skipped: number }>("/api/demo/seed", { method: "POST" }),
 };
