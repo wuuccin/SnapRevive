@@ -166,3 +166,14 @@ export async function loadIndexShots(sessionId: string): Promise<IndexedShot[]> 
 export async function deleteSession(sessionId: string): Promise<void> {
   await getPool().query("DELETE FROM shots WHERE session_id = $1", [sessionId]);
 }
+
+export async function getShotImage(
+  id: string,
+  sessionId: string,
+): Promise<{ path: string; mime: string } | null> {
+  const { rows } = await getPool().query<{ storage_path: string; mime: string }>(
+    "SELECT storage_path, mime FROM shots WHERE id = $1 AND session_id = $2",
+    [id, sessionId],
+  );
+  return rows[0] ? { path: rows[0].storage_path, mime: rows[0].mime } : null;
+}
