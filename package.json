@@ -1,0 +1,13 @@
+{
+  "name": "snaprevive",
+  "private": true,
+  "packageManager": "pnpm@12.11.2",
+  "scripts": {
+    "dev": "pnpm --parallel --filter @snaprevive/server --filter @snaprevive/web dev",
+    "build": "pnpm --filter @snaprevive/web build",
+    "test": "pnpm -r test",
+    "migrate": "pnpm --filter @snaprevive/server migrate",
+    "seed:prepare": "pnpm --filter @snaprevive/server seed:prepare",
+    "start": "pnpm --filter @snaprevive/server start"
+  }
+}
