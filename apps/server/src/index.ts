@@ -7,6 +7,7 @@ import { analyzeImage } from "./lib/vision";
 import { createPipeline } from "./pipeline";
 import * as repo from "./repo/shots";
 import { createSearchService } from "./services/searchService";
+import { createSeedService } from "./services/seedService";
 
 await mkdir(env.uploadDir, { recursive: true });
 
@@ -25,10 +26,17 @@ const search = createSearchService({
   rerank,
 });
 
+const seed = createSeedService({
+  seedDir: env.seedDir,
+  insertPending: repo.insertPendingShot,
+  updateResult: repo.updateShotResult,
+});
+
 const app = buildApp({
   pipeline,
   search,
   resetSession: repo.deleteSession,
+  seed,
   uploadDir: env.uploadDir,
   staticDir: env.serveStatic ? env.staticDir : undefined,
 });

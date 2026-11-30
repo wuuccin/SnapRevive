@@ -10,6 +10,7 @@ async function makeApp() {
     pipeline: { push: vi.fn(), size: () => 0 },
     search: async () => ({ results: [], degraded: false, mode: "hybrid" }),
     resetSession: vi.fn(async () => undefined),
+    seed: async () => ({ seeded: 0, skipped: 0 }),
     uploadDir,
   });
 }
@@ -59,6 +60,7 @@ describe("HTTP 接口", () => {
       pipeline: { push: vi.fn(), size: () => 0 },
       search: async () => ({ results: [], degraded: false, mode: "hybrid" }),
       resetSession,
+      seed: async () => ({ seeded: 0, skipped: 0 }),
       uploadDir: await mkdtemp(join(tmpdir(), "snaprevive-")),
     });
     const res = await app.inject({

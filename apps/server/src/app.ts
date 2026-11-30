@@ -7,6 +7,7 @@ import type { PipelineJob } from "./pipeline";
 import type { Queue } from "./queue";
 import { registerDemoRoutes } from "./routes/demo";
 import { registerSearchRoutes } from "./routes/search";
+import { registerSeedRoutes } from "./routes/seed";
 import { registerShotRoutes } from "./routes/shots";
 import { registerUploadRoutes } from "./routes/uploads";
 
@@ -14,6 +15,7 @@ export interface AppDeps {
   pipeline: Queue<PipelineJob>;
   search: (sessionId: string, query: string) => Promise<SearchResponse>;
   resetSession: (sessionId: string) => Promise<void>;
+  seed: (sessionId: string) => Promise<{ seeded: number; skipped: number }>;
   uploadDir: string;
   staticDir?: string;
 }
@@ -26,6 +28,7 @@ export function buildApp(deps: AppDeps): FastifyInstance {
   registerShotRoutes(app);
   registerSearchRoutes(app, { search: deps.search });
   registerDemoRoutes(app, { resetSession: deps.resetSession });
+  registerSeedRoutes(app, { seed: deps.seed });
   app.get("/api/health", async () => ({ ok: true }));
 
   if (deps.staticDir) {
