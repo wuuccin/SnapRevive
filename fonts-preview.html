@@ -1,0 +1,319 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>SnapRevive 字体预览</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Cinzel+Decorative:wght@400;700&family=Cormorant+Garamond:ital,wght@0,400;0,600;0,700;1,400&family=Playfair+Display:wght@500;700&family=Raleway:wght@400;600;700&family=UnifrakturMaguntia&family=Noto+Serif+SC:wght@400;500;700&family=Noto+Sans+SC:wght@400;500;700&family=ZCOOL+XiaoWei&family=Ma+Shan+Zheng&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --night: #0a0617;
+        --night-2: #130c24;
+        --violet-500: #8b5cf6;
+        --amber-400: #fbbf24;
+        --amber-300: #fcd34d;
+      }
+      * { box-sizing: border-box; margin: 0; padding: 0; }
+      body {
+        background: var(--night);
+        background-image:
+          radial-gradient(ellipse 60% 50% at 50% -10%, rgba(124,58,237,0.25) 0%, transparent 70%),
+          radial-gradient(ellipse 40% 40% at 90% 10%, rgba(168,85,247,0.12) 0%, transparent 60%);
+        color: #ede9fe;
+        padding: 40px 24px 80px;
+        min-height: 100vh;
+        font-family: "Noto Sans SC", "Segoe UI", system-ui, sans-serif;
+      }
+      .wrap { max-width: 960px; margin: 0 auto; }
+      h1 {
+        font-family: "Cinzel", serif;
+        font-size: 28px;
+        letter-spacing: 0.08em;
+        text-align: center;
+        margin-bottom: 8px;
+        background: linear-gradient(135deg, var(--amber-300), var(--amber-400));
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
+      }
+      .sub {
+        text-align: center;
+        color: #a78bfa;
+        font-size: 13px;
+        margin-bottom: 48px;
+      }
+
+      section { margin-bottom: 56px; }
+      section > h2 {
+        font-family: "Cinzel", serif;
+        font-size: 12px;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: var(--amber-400);
+        margin-bottom: 20px;
+        padding-bottom: 8px;
+        border-bottom: 1px solid rgba(168,85,247,0.25);
+      }
+
+      .card {
+        border: 1px solid rgba(168,85,247,0.2);
+        background: rgba(19,12,36,0.6);
+        backdrop-filter: blur(8px);
+        border-radius: 12px;
+        padding: 24px;
+        margin-bottom: 16px;
+        transition: border-color 0.2s, box-shadow 0.2s;
+      }
+      .card:hover {
+        border-color: rgba(168,85,247,0.5);
+        box-shadow: 0 0 30px -5px rgba(168,85,247,0.35);
+      }
+      .card .name {
+        font-family: "Noto Sans SC", sans-serif;
+        font-size: 11px;
+        letter-spacing: 0.15em;
+        color: #6b5a8f;
+        text-transform: uppercase;
+        margin-bottom: 12px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+      .card .role-tag {
+        font-size: 9px;
+        color: var(--amber-400);
+        border: 1px solid rgba(251,191,36,0.3);
+        padding: 2px 8px;
+        border-radius: 999px;
+        text-transform: uppercase;
+        letter-spacing: 0.1em;
+      }
+      .sample-en {
+        font-size: 44px;
+        line-height: 1.15;
+        color: #ede9fe;
+        margin-bottom: 10px;
+      }
+      .sample-cn {
+        font-size: 22px;
+        line-height: 1.4;
+        color: #ddd6fe;
+      }
+      .sample-tag {
+        font-size: 13px;
+        color: #a78bfa;
+        margin-top: 12px;
+        padding-top: 12px;
+        border-top: 1px dashed rgba(168,85,247,0.2);
+      }
+      .sample-tag b { color: var(--amber-400); }
+
+      .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+      @media (max-width: 640px) { .row-2 { grid-template-columns: 1fr; } }
+
+      /* ============ DISPLAY 候选 ============ */
+      .f-cinzel         { font-family: "Cinzel", serif; }
+      .f-cinzel-deco     { font-family: "Cinzel Decorative", serif; }
+      .f-cormorant       { font-family: "Cormorant Garamond", serif; }
+      .f-playfair        { font-family: "Playfair Display", serif; }
+      .f-unifraktur      { font-family: "UnifrakturMaguntia", serif; }
+
+      /* ============ BODY / 候选 ============ */
+      .f-noto-sans       { font-family: "Noto Sans SC", system-ui, sans-serif; }
+      .f-noto-serif      { font-family: "Noto Serif SC", Georgia, serif; }
+      .f-raleway         { font-family: "Raleway", "Noto Sans SC", sans-serif; }
+
+      /* ============ 中文特色 ============ */
+      .f-zcool           { font-family: "ZCOOL XiaoWei", serif; }
+      .f-mashan          { font-family: "Ma Shan Zheng", cursive; }
+
+      /* 当前使用标记 */
+      .current {
+        border-color: rgba(251,191,36,0.5) !important;
+        box-shadow: 0 0 20px -5px rgba(251,191,36,0.4);
+      }
+      .current::before {
+        content: "当前使用";
+        position: absolute;
+        top: -10px;
+        left: 20px;
+        font-size: 10px;
+        letter-spacing: 0.15em;
+        color: var(--night);
+        background: var(--amber-400);
+        padding: 2px 10px;
+        border-radius: 999px;
+        font-family: "Noto Sans SC", sans-serif;
+      }
+      .card { position: relative; }
+
+      /* body 可读性对比块 */
+      .body-compare {
+        font-size: 15px;
+        line-height: 1.7;
+        padding: 16px;
+        border-radius: 8px;
+        background: rgba(10,6,23,0.5);
+      }
+      .body-compare p { margin-bottom: 8px; }
+      .body-compare .zh { color: #ddd6fe; }
+      .body-compare .en { color: #a78bfa; font-size: 13px; }
+
+      /* 魔法咒语长句测试 */
+      .spell-test {
+        font-size: 28px;
+        line-height: 1.3;
+        color: var(--amber-300);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <h1>✦ SnapRevive 字体预览 ✦</h1>
+      <p class="sub">点鼠标悬停看光晕 · 对比哪个最像"暗夜魔法图书馆"</p>
+
+      <!-- DISPLAY 层：Logo / 大标题 / 统计数字 -->
+      <section>
+        <h2>① Display 层（Logo · 大标题 · 统计数字）</h2>
+
+        <div class="card f-cinzel current">
+          <div class="name">Cinzel — 古典罗马衬线 <span class="role-tag">当前 ✓</span></div>
+          <div class="sample-en">SnapRevive</div>
+          <div class="sample-en" style="font-size:28px;">MAGIC LIBRARY</div>
+          <div class="sample-tag">现在 Logo 和统计数字用的就是它。庄重但略"平"，魔法感不够极致。</div>
+        </div>
+
+        <div class="card f-cinzel-deco">
+          <div class="name">Cinzel Decorative — Cinzel 的华丽版 <span class="role-tag">推荐</span></div>
+          <div class="sample-en">SnapRevive</div>
+          <div class="sample-en" style="font-size:28px;">MAGIC LIBRARY</div>
+          <div class="sample-tag">大写字母的 serif 尾更有装饰感，真正的"魔法古籍"标题。和当前 Cinzel 同一家族，替换成本最低。</div>
+        </div>
+
+        <div class="card f-cormorant">
+          <div class="name">Cormorant Garamond — 纤细贵族衬线</div>
+          <div class="sample-en" style="font-weight:400;">SnapRevive</div>
+          <div class="sample-en" style="font-weight:600;font-size:28px;">MAGIC LIBRARY</div>
+          <div class="sample-tag">字母纤细优雅，像塔罗牌说明书。魔法感最精致，但字重太轻可能在小尺寸下糊。</div>
+        </div>
+
+        <div class="card f-playfair">
+          <div class="name">Playfair Display — 高对比衬线</div>
+          <div class="sample-en">SnapRevive</div>
+          <div class="sample-en" style="font-size:28px;">MAGIC LIBRARY</div>
+          <div class="sample-tag">粗衬线 + 细主干的强烈对比，字母有"雕刻感"。中世纪手稿风。</div>
+        </div>
+
+        <div class="card f-unifraktur">
+          <div class="name">UnifrakturMaguntia — 哥特黑字母体 ⚠️ 仅装饰</div>
+          <div class="sample-en" style="font-size:56px;line-height:1;">SnapRevive</div>
+          <div class="sample-en" style="font-size:22px;">MAGIC LIBRARY</div>
+          <div class="sample-tag">⚠️ 太粗太花，只适合 Logo 或单个装饰词，绝对不能用来做正文或按钮。</div>
+        </div>
+      </section>
+
+      <!-- 中文特色标题 -->
+      <section>
+        <h2>② 中文特色标题（可选）</h2>
+
+        <div class="card f-zcool">
+          <div class="name">ZCOOL XiaoWei — 中文毛笔小楷 <span class="role-tag">推荐</span></div>
+          <div class="sample-cn" style="font-size:32px;">截图复活器</div>
+          <div class="sample-cn">一句话唤醒沉睡的记忆水晶</div>
+          <div class="sample-tag">中文标题像魔法古籍上的毛笔题字，东方魔法感。可以只给中文大标题用。</div>
+        </div>
+
+        <div class="card f-mashan">
+          <div class="name">Ma Shan Zheng — 中文毛笔行书</div>
+          <div class="sample-cn" style="font-size:32px;">截图复活器</div>
+          <div class="sample-cn">一句话唤醒沉睡的记忆水晶</div>
+          <div class="sample-tag">更奔放的毛笔体，像卷轴上的咒语。风格很强，但可能太"江湖"不够"神秘"。</div>
+        </div>
+      </section>
+
+      <!-- BODY 层：正文 / 按钮 / 搜索框 / chip -->
+      <section>
+        <h2>③ Body 层（正文 · 按钮 · 搜索框 · chip）— 深色底可读性对比</h2>
+
+        <div class="card f-noto-serif current">
+          <div class="name">Noto Serif SC — 衬线中文 <span class="role-tag">当前（无衬线正文才对）</span></div>
+          <div class="body-compare">
+            <p class="zh">投入截图，它们会被唤醒成可搜索的记忆。施法阵会扫描每颗记忆水晶，按你念出的咒语匹配。</p>
+            <p class="en">Drop your screenshots into the crystal ball. The spell circle will scan each memory and match your incantation.</p>
+          </div>
+          <div class="sample-tag">当前正文实际上没显式设字体 —— 这是衬线版 Noto Serif SC。深色底上小字号的衬线笔触容易糊。</div>
+        </div>
+
+        <div class="card f-noto-sans">
+          <div class="name">Noto Sans SC — 无衬线中文 <span class="role-tag">推荐</span></div>
+          <div class="body-compare">
+            <p class="zh">投入截图，它们会被唤醒成可搜索的记忆。施法阵会扫描每颗记忆水晶，按你念出的咒语匹配。</p>
+            <p class="en">Drop your screenshots into the crystal ball. The spell circle will scan each memory and match your incantation.</p>
+          </div>
+          <div class="sample-tag">深色夜空上最干净的选择。无衬线 = 小字号不糊、对比度更强、更现代。按钮和 chip 用它也更好看。</div>
+        </div>
+
+        <div class="card f-raleway">
+          <div class="name">Raleway — 有呼吸感的英文字体</div>
+          <div class="body-compare">
+            <p class="zh" style="font-family:'Noto Sans SC',sans-serif;">投入截图，它们会被唤醒成可搜索的记忆。</p>
+            <p class="en" style="font-family:'Raleway','Noto Sans SC',sans-serif;letter-spacing:0.02em;">Drop your screenshots into the crystal ball and cast your incantation.</p>
+          </div>
+          <div class="sample-tag">英文按钮/placeholder 用它会很有"咒语"感（字母间有呼吸感）。中文继续用 Noto Sans SC。</div>
+        </div>
+      </section>
+
+      <!-- 组合预览 -->
+      <section>
+        <h2>④ 组合方案预览（最可能选的三套）</h2>
+
+        <div class="card" style="padding:32px;">
+          <div class="name">方案 A · 稳：Cinzel → Cinzel Decorative + Noto Sans SC 正文</div>
+          <div style="font-family:'Cinzel Decorative',serif;font-size:40px;margin-bottom:16px;background:linear-gradient(135deg,#fcd34d,#fbbf24);-webkit-background-clip:text;background-clip:text;color:transparent;">
+            SnapRevive
+          </div>
+          <div style="font-family:'Noto Sans SC',sans-serif;font-size:15px;line-height:1.7;color:#ddd6fe;">
+            一句话唤醒沉睡的记忆水晶。投入截图，施法阵会扫描每颗水晶，按你念出的咒语匹配。
+          </div>
+          <div style="margin-top:16px;display:flex;gap:8px;font-family:'Noto Sans SC',sans-serif;">
+            <span style="background:linear-gradient(135deg,#fcd34d,#f59e0b);color:#2e1065;padding:8px 20px;border-radius:8px;font-weight:600;">施法 →</span>
+            <span style="border:1px solid rgba(168,85,247,0.3);padding:8px 20px;border-radius:8px;color:#a78bfa;">清除咒语</span>
+          </div>
+        </div>
+
+        <div class="card" style="padding:32px;">
+          <div class="name">方案 B · 东方魔法：Cinzel Decorative + ZCOOL XiaoWei 中文标题 + Noto Sans SC 正文</div>
+          <div style="font-family:'Cinzel Decorative',serif;font-size:40px;margin-bottom:4px;background:linear-gradient(135deg,#fcd34d,#fbbf24);-webkit-background-clip:text;background-clip:text;color:transparent;">
+            SnapRevive
+          </div>
+          <div style="font-family:'ZCOOL XiaoWei',serif;font-size:26px;color:#ddd6fe;margin-bottom:16px;">截图复活器 · 暗夜魔法图书馆</div>
+          <div style="font-family:'Noto Sans SC',sans-serif;font-size:15px;line-height:1.7;color:#ddd6fe;">
+            投入截图，它们会被唤醒成可搜索的记忆。施法阵会扫描每颗记忆水晶。
+          </div>
+        </div>
+
+        <div class="card" style="padding:32px;">
+          <div class="name">方案 C · 塔罗牌：Playfair Display + Cormorant Garamond + Noto Serif SC 正文</div>
+          <div style="font-family:'Playfair Display',serif;font-size:40px;margin-bottom:4px;background:linear-gradient(135deg,#fcd34d,#fbbf24);-webkit-background-clip:text;background-clip:text;color:transparent;">
+            SnapRevive
+          </div>
+          <div style="font-family:'Cormorant Garamond',serif;font-size:18px;font-style:italic;color:#a78bfa;margin-bottom:16px;">
+            one incantation away from your lost memories
+          </div>
+          <div style="font-family:'Noto Serif SC',Georgia,serif;font-size:15px;line-height:1.7;color:#ddd6fe;">
+            投入截图，它们会被唤醒成可搜索的记忆。施法阵会扫描每颗记忆水晶，按你念出的咒语匹配。
+          </div>
+        </div>
+      </section>
+
+      <p style="text-align:center;color:#6b5a8f;font-size:11px;margin-top:40px;">
+        ✦ 悬停每个卡片看光晕效果 · 刷新页面重置 ✦
+      </p>
+    </div>
+  </body>
+</html>

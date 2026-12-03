@@ -1,22 +1,38 @@
-import type { Shot } from "@snaprevive/shared";
+import type { Folder, Shot } from "@snaprevive/shared";
+import { EmptyState } from "./EmptyState";
 import { ShotCard } from "./ShotCard";
 
 export function ShotGrid(props: {
   shots: Shot[];
   query?: string;
   reasons?: Record<string, string>;
+  onPickQuery?: (query: string) => void;
+  folders?: Folder[];
+  onToggleFavorite?: (shot: Shot) => void;
+  onEdit?: (shot: Shot) => void;
+  onMoveToFolder?: (shot: Shot, folderId: string | null) => void;
+  onCopy?: (shot: Shot) => void;
+  onDelete?: (shot: Shot) => void;
 }) {
   if (props.shots.length === 0) {
-    return <div className="py-16 text-center text-sm text-zinc-500">还没有截图，先上传几张试试</div>;
+    return <EmptyState onPick={props.onPickQuery ?? (() => undefined)} />;
   }
   return (
-    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-      {props.shots.map((shot) => (
+    <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 xl:grid-cols-4">
+      {props.shots.map((shot, index) => (
         <ShotCard
           key={shot.id}
           shot={shot}
           query={props.query}
           reason={props.reasons?.[shot.id]}
+          index={index}
+          featured={Boolean(props.reasons?.[shot.id]) && index === 0}
+          folders={props.folders}
+          onToggleFavorite={props.onToggleFavorite}
+          onEdit={props.onEdit}
+          onMoveToFolder={props.onMoveToFolder}
+          onCopy={props.onCopy}
+          onDelete={props.onDelete}
         />
       ))}
     </div>

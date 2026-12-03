@@ -1,8 +1,16 @@
 import { mkdtemp } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import type { Shot } from "@snaprevive/shared";
+import sharp from "sharp";
 import { describe, expect, it, vi } from "vitest";
 import { buildApp } from "./app";
+import { insertPendingShot } from "./repo/shots";
+
+vi.mock("./repo/shots", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("./repo/shots")>();
+  return { ...actual, findDuplicate: vi.fn(async () => null), insertPendingShot: vi.fn() };
+});
 
 async function makeApp() {
   const uploadDir = await mkdtemp(join(tmpdir(), "snaprevive-"));
@@ -28,6 +36,39 @@ describe("HTTP 接口", () => {
     const app = await makeApp();
     const res = await app.inject({ method: "POST", url: "/api/uploads" });
     expect(res.statusCode).toBe(400);
+    await app.close();
+  });
+
+  it("上传后返回并处理数据库生成的截图 ID", async () => {
+    vi.mocked(insertPendingShot).mockResolvedValue({ id: "database-shot-id" } as Shot);
+    const push = vi.fn();
+    const app = buildApp({
+      pipeline: { push, size: () => 0 },
+      search: async () => ({ results: [], degraded: false, mode: "hybrid" }),
+      resetSession: vi.fn(async () => undefined),
+      seed: async () => ({ seeded: 0, skipped: 0 }),
+      uploadDir: await mkdtemp(join(tmpdir(), "snaprevive-")),
+    });
+    const png = await sharp({
+      create: { width: 8, height: 8, channels: 3, background: { r: 255, g: 255, b: 255 } },
+    }).png().toBuffer();
+    const boundary = "----snaprevive-test";
+    const payload = Buffer.concat([
+      Buffer.from(`--${boundary}\r\nContent-Disposition: form-data; name="files"; filename="a.png"\r\nContent-Type: image/png\r\n\r\n`),
+      png,
+      Buffer.from(`\r\n--${boundary}--\r\n`),
+    ]);
+
+    const res = await app.inject({
+      method: "POST",
+      url: "/api/uploads",
+      headers: { "content-type": `multipart/form-data; boundary=${boundary}`, "x-session-id": "s1" },
+      payload,
+    });
+
+    expect(res.statusCode).toBe(200);
+    expect(res.json()).toEqual({ ids: ["database-shot-id"] });
+    expect(push).toHaveBeenCalledWith(expect.objectContaining({ shotId: "database-shot-id" }));
     await app.close();
   });
 

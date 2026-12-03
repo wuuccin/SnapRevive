@@ -6,6 +6,7 @@ import type { SearchResponse } from "@snaprevive/shared";
 import type { PipelineJob } from "./pipeline";
 import type { Queue } from "./queue";
 import { registerDemoRoutes } from "./routes/demo";
+import { registerFolderRoutes } from "./routes/folders";
 import { registerSearchRoutes } from "./routes/search";
 import { registerSeedRoutes } from "./routes/seed";
 import { registerShotRoutes } from "./routes/shots";
@@ -26,6 +27,7 @@ export function buildApp(deps: AppDeps): FastifyInstance {
   app.register(multipart, { limits: { fileSize: 10 * 1024 * 1024, files: 20 } });
   registerUploadRoutes(app, { uploadDir: deps.uploadDir, pipeline: deps.pipeline });
   registerShotRoutes(app);
+  registerFolderRoutes(app);
   registerSearchRoutes(app, { search: deps.search });
   registerDemoRoutes(app, { resetSession: deps.resetSession });
   registerSeedRoutes(app, { seed: deps.seed });

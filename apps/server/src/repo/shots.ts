@@ -1,9 +1,11 @@
-import type { Entity, Shot, ShotStatus } from "@snaprevive/shared";
+import type { Entity, Shot, ShotPatch, ShotStatus } from "@snaprevive/shared";
 import { normalizeDocType } from "@snaprevive/shared";
+import { unlink } from "node:fs/promises";
 import { getPool } from "../db";
 import { isDuplicate } from "../lib/phash";
 import type { ParsedShotFields } from "../lib/modelJson";
 import type { IndexedShot } from "../lib/types";
+import { getFolderById } from "./folders";
 
 export interface NewShotInput {
   sessionId: string;
@@ -37,6 +39,8 @@ interface ShotRow {
   status: ShotStatus;
   error: string | null;
   captured_at: Date;
+  is_favorited: boolean;
+  folder_id: string | null;
 }
 
 function toShot(row: ShotRow): Shot {
@@ -59,6 +63,8 @@ function toShot(row: ShotRow): Shot {
     status: row.status,
     error: row.error,
     capturedAt: row.captured_at.toISOString(),
+    isFavorited: row.is_favorited,
+    folderId: row.folder_id,
   };
 }
 
@@ -165,6 +171,70 @@ export async function loadIndexShots(sessionId: string): Promise<IndexedShot[]> 
 
 export async function deleteSession(sessionId: string): Promise<void> {
   await getPool().query("DELETE FROM shots WHERE session_id = $1", [sessionId]);
+}
+
+/** 删除单张：dup_count > 1 只减计数，否则删记录 + 删磁盘文件 */
+export async function deleteShot(id: string, sessionId: string): Promise<boolean> {
+  const { rows } = await getPool().query<{ dup_count: number; storage_path: string }>(
+    "SELECT dup_count, storage_path FROM shots WHERE id = $1 AND session_id = $2",
+    [id, sessionId],
+  );
+  if (rows.length === 0) return false;
+  const row = rows[0];
+  if (row.dup_count > 1) {
+    await getPool().query("UPDATE shots SET dup_count = dup_count - 1 WHERE id = $1", [id]);
+  } else {
+    await getPool().query("DELETE FROM shots WHERE id = $1 AND session_id = $2", [id, sessionId]);
+    try {
+      await unlink(row.storage_path);
+    } catch {
+      // 文件可能已被清理，忽略
+    }
+  }
+  return true;
+}
+
+/** 部分更新截图（title/tags/docType/isFavorited/folderId 任选） */
+export async function updateShot(
+  id: string,
+  sessionId: string,
+  patch: ShotPatch,
+): Promise<Shot | null> {
+  // 越权校验：folderId 非空时必须属于当前 session
+  if (patch.folderId != null) {
+    const folder = await getFolderById(patch.folderId, sessionId);
+    if (!folder) throw new Error("收藏夹不存在");
+  }
+  const sets: string[] = [];
+  const vals: unknown[] = [];
+  let i = 1;
+  if (patch.title !== undefined) {
+    sets.push(`title = $${i++}`);
+    vals.push(patch.title);
+  }
+  if (patch.tags !== undefined) {
+    sets.push(`tags = $${i++}`);
+    vals.push(JSON.stringify(patch.tags));
+  }
+  if (patch.docType !== undefined) {
+    sets.push(`doc_type = $${i++}`);
+    vals.push(patch.docType);
+  }
+  if (patch.isFavorited !== undefined) {
+    sets.push(`is_favorited = $${i++}`);
+    vals.push(patch.isFavorited);
+  }
+  if (patch.folderId !== undefined) {
+    sets.push(`folder_id = $${i++}`);
+    vals.push(patch.folderId);
+  }
+  if (sets.length === 0) return getShotById(id, sessionId);
+  vals.push(id, sessionId);
+  const { rows } = await getPool().query<ShotRow>(
+    `UPDATE shots SET ${sets.join(", ")} WHERE id = $${i++} AND session_id = $${i++} RETURNING *`,
+    vals,
+  );
+  return rows[0] ? toShot(rows[0]) : null;
 }
 
 export async function getShotImage(

@@ -27,3 +27,25 @@ CREATE TABLE IF NOT EXISTS shots (
 CREATE INDEX IF NOT EXISTS idx_shots_session ON shots (session_id);
 CREATE INDEX IF NOT EXISTS idx_shots_session_phash ON shots (session_id, phash);
 CREATE INDEX IF NOT EXISTS idx_shots_status ON shots (status);
+
+-- 收藏 / 收藏夹（幂等迁移）
+ALTER TABLE shots ADD COLUMN IF NOT EXISTS is_favorited boolean NOT NULL DEFAULT false;
+ALTER TABLE shots ADD COLUMN IF NOT EXISTS folder_id uuid;
+
+CREATE TABLE IF NOT EXISTS folders (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  session_id text NOT NULL,
+  name text NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS idx_folders_session ON folders (session_id);
+CREATE INDEX IF NOT EXISTS idx_shots_folder ON shots (folder_id);
+
+-- 外键：删收藏夹时其内截图 folder_id 置空（不删截图）
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'fk_shots_folder') THEN
+    ALTER TABLE shots ADD CONSTRAINT fk_shots_folder
+      FOREIGN KEY (folder_id) REFERENCES folders(id) ON DELETE SET NULL;
+  END IF;
+END $$;

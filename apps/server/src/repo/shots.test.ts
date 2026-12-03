@@ -12,6 +12,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 const schema = readFileSync(join(here, "../schema.sql"), "utf8");
 const pool = new pg.Pool({ connectionString: process.env.DATABASE_URL });
 const repo = await import("./shots");
+const foldersRepo = await import("./folders");
 
 const base = {
   sessionId: "s1",
@@ -28,11 +29,11 @@ beforeAll(async () => {
 });
 
 beforeEach(async () => {
-  await pool.query("TRUNCATE shots");
+  await pool.query("TRUNCATE shots, folders CASCADE");
 });
 
 afterAll(async () => {
-  await pool.query("TRUNCATE shots");
+  await pool.query("TRUNCATE shots, folders CASCADE");
   await pool.end();
 });
 
@@ -109,5 +110,84 @@ describe("截图数据访问", () => {
     await repo.insertPendingShot(base);
     await repo.deleteSession("s1");
     expect(await repo.listShots("s1")).toHaveLength(0);
+  });
+
+  it("updateShot 可更新标题、标签与文档类型", async () => {
+    const shot = await repo.insertPendingShot(base);
+    const updated = await repo.updateShot(shot.id, "s1", {
+      title: "新标题",
+      tags: ["重要", "工作"],
+      docType: "网页文章",
+    });
+    expect(updated?.title).toBe("新标题");
+    expect(updated?.tags).toEqual(["重要", "工作"]);
+    expect(updated?.docType).toBe("网页文章");
+    const loaded = await repo.getShotById(shot.id, "s1");
+    expect(loaded?.title).toBe("新标题");
+  });
+
+  it("updateShot 可切换收藏状态", async () => {
+    const shot = await repo.insertPendingShot(base);
+    expect(shot.isFavorited).toBe(false);
+    const fav = await repo.updateShot(shot.id, "s1", { isFavorited: true });
+    expect(fav?.isFavorited).toBe(true);
+    const off = await repo.updateShot(shot.id, "s1", { isFavorited: false });
+    expect(off?.isFavorited).toBe(false);
+  });
+
+  it("收藏夹 CRUD 与 session 隔离", async () => {
+    expect(await foldersRepo.listFolders("s1")).toHaveLength(0);
+    const f = await foldersRepo.createFolder("s1", "工作");
+    expect(f.name).toBe("工作");
+    expect(f.sessionId).toBe("s1");
+    expect(await foldersRepo.listFolders("s1")).toHaveLength(1);
+    expect(await foldersRepo.listFolders("s2")).toHaveLength(0);
+
+    const renamed = await foldersRepo.renameFolder(f.id, "s1", "学习");
+    expect(renamed?.name).toBe("学习");
+    expect(await foldersRepo.renameFolder(f.id, "s2", "越权")).toBeNull();
+
+    expect(await foldersRepo.deleteFolder(f.id, "s1")).toBe(true);
+    expect(await foldersRepo.listFolders("s1")).toHaveLength(0);
+    expect(await foldersRepo.deleteFolder(f.id, "s1")).toBe(false);
+  });
+
+  it("截图可移入收藏夹，删除收藏夹后截图保留且 folder_id 置空", async () => {
+    const shot = await repo.insertPendingShot(base);
+    const f = await foldersRepo.createFolder("s1", "待办");
+    const moved = await repo.updateShot(shot.id, "s1", { folderId: f.id });
+    expect(moved?.folderId).toBe(f.id);
+
+    await foldersRepo.deleteFolder(f.id, "s1");
+    const loaded = await repo.getShotById(shot.id, "s1");
+    expect(loaded?.id).toBe(shot.id); // 截图仍在
+    expect(loaded?.folderId).toBeNull(); // 但已移出收藏夹
+  });
+
+  it("移入不属于本 session 的收藏夹应报错", async () => {
+    const shot = await repo.insertPendingShot(base);
+    const foreign = await foldersRepo.createFolder("s2", "别人的");
+    await expect(repo.updateShot(shot.id, "s1", { folderId: foreign.id })).rejects.toThrow();
+  });
+
+  it("deleteShot 单张删除：dup_count=1 删记录，dup_count>1 只减计数", async () => {
+    const shot = await repo.insertPendingShot(base);
+    // 手动把 dup_count 改成 2 模拟重复图
+    await pool.query("UPDATE shots SET dup_count = 2 WHERE id = $1", [shot.id]);
+    const dec = await repo.deleteShot(shot.id, "s1");
+    expect(dec).toBe(true);
+    expect(await repo.getShotById(shot.id, "s1")).not.toBeNull(); // 记录还在
+    const after = await pool.query("SELECT dup_count FROM shots WHERE id = $1", [shot.id]);
+    expect(after.rows[0].dup_count).toBe(1);
+
+    // 再删一次 → 真正删除
+    expect(await repo.deleteShot(shot.id, "s1")).toBe(true);
+    expect(await repo.getShotById(shot.id, "s1")).toBeNull();
+  });
+
+  it("deleteShot 越权删除别人的截图返回 false", async () => {
+    const shot = await repo.insertPendingShot(base);
+    expect(await repo.deleteShot(shot.id, "s2")).toBe(false);
+    expect(await repo.getShotById(shot.id, "s1")).not.toBeNull();
   });
 });

@@ -39,7 +39,7 @@ export function registerUploadRoutes(
       const ext = part.mimetype.split("/")[1] ?? "png";
       const storagePath = join(deps.uploadDir, `${id}.${ext}`);
       await writeFile(storagePath, buffer);
-      await insertPendingShot({
+      const shot = await insertPendingShot({
         sessionId,
         filename: part.filename,
         storagePath,
@@ -48,8 +48,8 @@ export function registerUploadRoutes(
         height: metadata.height ?? 0,
         phash,
       });
-      deps.pipeline.push({ shotId: id, buffer, mime: part.mimetype });
-      ids.push(id);
+      deps.pipeline.push({ shotId: shot.id, buffer, mime: part.mimetype });
+      ids.push(shot.id);
     }
 
     return { ids };

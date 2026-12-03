@@ -4,19 +4,22 @@ export function FilterChips(props: { value: string; onChange: (value: string) =>
   const options = ["全部", ...DOC_TYPES];
   return (
     <div className="flex flex-wrap gap-2">
-      {options.map((option) => (
-        <button
-          key={option}
-          onClick={() => props.onChange(option)}
-          className={
-            option === props.value
-              ? "rounded-full border border-emerald-400 bg-emerald-50 px-3 py-1 text-xs font-medium text-emerald-700"
-              : "rounded-full border border-zinc-200 bg-white px-3 py-1 text-xs text-zinc-500"
-          }
-        >
-          {option}
-        </button>
-      ))}
+      {options.map((option) => {
+        const active = option === props.value;
+        return (
+          <button
+            key={option}
+            onClick={() => props.onChange(option)}
+            className={
+              active
+                ? "chip text-sm border-violet-500 bg-gradient-to-r from-violet-600 to-violet-500 text-white shadow-lift"
+                : "chip text-sm text-violet-300 hover:border-violet-400 hover:text-violet-100"
+            }
+          >
+            {option}
+          </button>
+        );
+      })}
     </div>
   );
 }

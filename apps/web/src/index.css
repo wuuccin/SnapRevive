@@ -2,7 +2,423 @@
 @tailwind components;
 @tailwind utilities;
 
-body {
-  background: #f7f7f8;
-  color: #171717;
+:root {
+  --night: #0a0617;
+  --night-2: #130c24;
+  --night-3: #1a1030;
+  --ink: #ede9fe;
+  --ink-soft: #c4b5fd;
+  --ink-dim: #9d8dc5;
+  --amber-300: #fde047;
+  --amber-400: #fcd34d;
+  --amber-500: #fbbf24;
+  --violet-400: #a78bfa;
+  --violet-500: #8b5cf6;
+  --violet-600: #7c3aed;
+  --violet-700: #6d28d9;
+  --amber-300: #fcd34d;
+  --amber-400: #fbbf24;
+  --amber-500: #f59e0b;
+  --crystal-bg: rgba(19, 12, 36, 0.7);
+  --crystal-border: rgba(168, 85, 247, 0.25);
+  --crystal-border-strong: rgba(168, 85, 247, 0.45);
+  --danger: #f87171;
+  --success: #34d399;
+  --shadow-crystal:
+    0 0 0 1px rgba(168, 85, 247, 0.15),
+    0 4px 20px -8px rgba(0, 0, 0, 0.6),
+    inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  --shadow-lift:
+    0 0 0 1px rgba(168, 85, 247, 0.3),
+    0 0 40px -5px rgba(168, 85, 247, 0.5),
+    0 12px 40px -12px rgba(0, 0, 0, 0.7);
+  --shadow-spell:
+    0 0 0 2px rgba(168, 85, 247, 0.4),
+    0 0 30px 2px rgba(168, 85, 247, 0.35),
+    0 0 60px 4px rgba(251, 191, 36, 0.15);
+}
+
+@layer base {
+  html {
+    color-scheme: dark;
+  }
+
+  body {
+    position: relative;
+    min-height: 100vh;
+    background-color: var(--night);
+    background-image:
+      radial-gradient(ellipse 60% 50% at 50% -10%, rgba(124, 58, 237, 0.28) 0%, transparent 70%),
+      radial-gradient(ellipse 40% 40% at 90% 10%, rgba(168, 85, 247, 0.14) 0%, transparent 60%),
+      radial-gradient(ellipse 50% 50% at 10% 90%, rgba(251, 191, 36, 0.07) 0%, transparent 60%);
+    background-attachment: fixed;
+    color: var(--ink);
+    font-family: "Noto Serif SC", "ZCOOL XiaoWei", Georgia, serif;
+    font-weight: 500;
+    font-size: 16px;
+    line-height: 1.65;
+    letter-spacing: 0.006em;
+    font-feature-settings: "kern", "liga";
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+
+  /* 星空粒子层 */
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 0;
+    background-image:
+      radial-gradient(1px 1px at 12% 8%, rgba(255, 255, 255, 0.7) 50%, transparent 100%),
+      radial-gradient(1px 1px at 28% 22%, rgba(255, 255, 255, 0.55) 50%, transparent 100%),
+      radial-gradient(1.5px 1.5px at 45% 12%, rgba(251, 191, 36, 0.7) 50%, transparent 100%),
+      radial-gradient(1px 1px at 62% 5%, rgba(255, 255, 255, 0.6) 50%, transparent 100%),
+      radial-gradient(1px 1px at 78% 18%, rgba(221, 214, 254, 0.7) 50%, transparent 100%),
+      radial-gradient(1px 1px at 92% 30%, rgba(255, 255, 255, 0.45) 50%, transparent 100%),
+      radial-gradient(1px 1px at 5% 45%, rgba(255, 255, 255, 0.5) 50%, transparent 100%),
+      radial-gradient(1.5px 1.5px at 35% 55%, rgba(251, 191, 36, 0.55) 50%, transparent 100%),
+      radial-gradient(1px 1px at 55% 70%, rgba(221, 214, 254, 0.6) 50%, transparent 100%),
+      radial-gradient(1px 1px at 80% 65%, rgba(255, 255, 255, 0.5) 50%, transparent 100%),
+      radial-gradient(1px 1px at 15% 80%, rgba(255, 255, 255, 0.4) 50%, transparent 100%),
+      radial-gradient(1px 1px at 48% 90%, rgba(251, 191, 36, 0.5) 50%, transparent 100%),
+      radial-gradient(1px 1px at 72% 85%, rgba(255, 255, 255, 0.55) 50%, transparent 100%),
+      radial-gradient(1px 1px at 88% 95%, rgba(221, 214, 254, 0.5) 50%, transparent 100%),
+      radial-gradient(1px 1px at 22% 65%, rgba(255, 255, 255, 0.45) 50%, transparent 100%);
+    opacity: 0.85;
+    animation: twinkle 4s ease-in-out infinite;
+  }
+
+  ::selection {
+    background: linear-gradient(90deg, rgba(251, 191, 36, 0.45), rgba(168, 85, 247, 0.55));
+    color: #fff;
+  }
+
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: linear-gradient(180deg, var(--violet-600), var(--violet-800));
+    border-radius: 999px;
+    border: 2px solid var(--night);
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: linear-gradient(180deg, var(--violet-500), var(--violet-700));
+  }
+}
+
+@layer components {
+  /* 玻璃面板 */
+  .panel {
+    border-radius: 1rem;
+    border: 1px solid var(--crystal-border);
+    background: var(--crystal-bg);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    box-shadow: var(--shadow-crystal);
+  }
+
+  /* 符文 chip */
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    border-radius: 9999px;
+    border: 1px solid var(--crystal-border);
+    background: rgba(139, 92, 246, 0.08);
+    padding: 0.375rem 0.875rem;
+    font-size: 0.8125rem;
+    line-height: 1.25rem;
+    font-weight: 500;
+    color: var(--ink-soft);
+    transition: all 0.2s ease;
+  }
+  .chip:hover {
+    border-color: var(--crystal-border-strong);
+    background: rgba(139, 92, 246, 0.15);
+    color: var(--ink);
+  }
+
+  /* 星光金主按钮 */
+  .btn-primary {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.375rem;
+    border-radius: 0.75rem;
+    background: linear-gradient(135deg, var(--amber-300), var(--amber-500));
+    padding: 0.65rem 1.25rem;
+    font-size: 0.9375rem;
+    font-weight: 600;
+    color: var(--night-3);
+    box-shadow:
+      0 1px 2px rgba(0, 0, 0, 0.3),
+      0 0 20px -2px rgba(251, 191, 36, 0.4);
+    transition: all 0.2s ease;
+  }
+  .btn-primary:hover {
+    box-shadow:
+      0 1px 3px rgba(0, 0, 0, 0.4),
+      0 0 30px -2px rgba(251, 191, 36, 0.6),
+      0 0 50px -5px rgba(168, 85, 247, 0.3);
+    transform: translateY(-1px);
+  }
+  .btn-primary:active {
+    transform: translateY(0) scale(0.98);
+  }
+  .btn-primary:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    transform: none;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+  }
+
+  /* 紫幽灵按钮 */
+  .btn-ghost {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.375rem;
+    border-radius: 0.75rem;
+    border: 1px solid var(--crystal-border);
+    background: rgba(139, 92, 246, 0.06);
+    padding: 0.55rem 1.1rem;
+    font-size: 0.9375rem;
+    font-weight: 500;
+    color: var(--violet-400);
+    transition: all 0.2s ease;
+  }
+  .btn-ghost:hover {
+    border-color: var(--violet-500);
+    background: rgba(139, 92, 246, 0.12);
+    color: var(--ink);
+    box-shadow: 0 0 20px -5px rgba(139, 92, 246, 0.5);
+  }
+  .btn-ghost:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  .btn-danger {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.375rem;
+    border-radius: 0.75rem;
+    border: 1px solid rgba(248, 113, 113, 0.45);
+    background: rgba(248, 113, 113, 0.1);
+    padding: 0.55rem 1.1rem;
+    font-size: 0.9375rem;
+    font-weight: 500;
+    color: #fca5a5;
+    transition: all 0.2s ease;
+  }
+  .btn-danger:hover {
+    border-color: #f87171;
+    background: rgba(248, 113, 113, 0.2);
+    color: #fecaca;
+    box-shadow: 0 0 20px -5px rgba(248, 113, 113, 0.6);
+  }
+  .btn-danger:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  /* 卡片操作菜单 */
+  .card-menu {
+    position: absolute;
+    right: 0.5rem;
+    top: 0.5rem;
+    z-index: 20;
+  }
+  .card-menu-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.75rem;
+    height: 1.75rem;
+    border-radius: 0.5rem;
+    background: rgba(15, 12, 30, 0.65);
+    backdrop-filter: blur(4px);
+    color: var(--ink-soft);
+    opacity: 0;
+    transition: opacity 0.2s ease, color 0.2s ease;
+    border: 1px solid rgba(139, 92, 246, 0.3);
+  }
+  .group:hover .card-menu-btn,
+  .card-menu-btn:focus-visible {
+    opacity: 1;
+  }
+  .card-menu-btn:hover {
+    color: var(--amber-300);
+  }
+  .card-menu-popup {
+    position: absolute;
+    right: 0;
+    top: 2.1rem;
+    min-width: 10rem;
+    border-radius: 0.75rem;
+    border: 1px solid var(--crystal-border);
+    background: rgba(20, 14, 38, 0.96);
+    backdrop-filter: blur(10px);
+    box-shadow: 0 10px 30px -5px rgba(0, 0, 0, 0.6), 0 0 20px -8px rgba(139, 92, 246, 0.4);
+    padding: 0.3rem;
+    z-index: 30;
+  }
+  .card-menu-item {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    width: 100%;
+    text-align: left;
+    padding: 0.45rem 0.6rem;
+    border-radius: 0.5rem;
+    font-size: 0.875rem;
+    color: var(--ink-soft);
+    transition: background 0.15s ease, color 0.15s ease;
+    background: transparent;
+    border: none;
+    cursor: pointer;
+  }
+  .card-menu-item:hover {
+    background: rgba(139, 92, 246, 0.15);
+    color: var(--ink);
+  }
+  .card-menu-item.danger:hover {
+    background: rgba(248, 113, 113, 0.15);
+    color: #fca5a5;
+  }
+
+  /* Cinzel Decorative — 英文魔法标题 */
+  .label-display {
+    font-family: "Cinzel Decorative", "Cinzel", "Noto Serif SC", Georgia, serif;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+  }
+
+  /* ZCOOL XiaoWei — 中文古籍小楷标题 */
+  .label-cn-display {
+    font-family: "ZCOOL XiaoWei", "Noto Serif SC", serif;
+    letter-spacing: 0.04em;
+  }
+
+  /* 金粉渐变文字（静态版） */
+  .gold-text {
+    background: linear-gradient(135deg, var(--amber-300), var(--amber-400), var(--amber-500));
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    color: transparent;
+  }
+
+  /* 施法环 —— focus-within 时双层发光 */
+  .spell-ring {
+    transition:
+      border-color 0.3s ease,
+      box-shadow 0.4s ease;
+  }
+  .spell-ring:focus-within {
+    border-color: var(--violet-500);
+    box-shadow:
+      0 0 0 2px rgba(168, 85, 247, 0.4),
+      0 0 30px 2px rgba(168, 85, 247, 0.35),
+      0 0 60px 4px rgba(251, 191, 36, 0.12);
+  }
+
+  /* 水晶卡片 —— hover 时光晕扩散 */
+  .crystal-card {
+    transition:
+      transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1),
+      box-shadow 0.35s ease,
+      border-color 0.35s ease;
+  }
+  .crystal-card:hover {
+    box-shadow:
+      0 0 0 1px rgba(168, 85, 247, 0.45),
+      0 0 40px -5px rgba(168, 85, 247, 0.55),
+      0 12px 40px -12px rgba(0, 0, 0, 0.7);
+  }
+
+  /* 魔法阵 loading —— 双层反向旋转 */
+  .magic-spinner {
+    position: relative;
+    width: 1.25rem;
+    height: 1.25rem;
+  }
+  .magic-spinner::before,
+  .magic-spinner::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: 9999px;
+  }
+  .magic-spinner::before {
+    border: 2px solid transparent;
+    border-top-color: var(--violet-400);
+    border-right-color: var(--violet-500);
+    animation: orbit-cw 1.4s linear infinite;
+  }
+  .magic-spinner::after {
+    inset: 3px;
+    border: 2px solid transparent;
+    border-bottom-color: var(--amber-400);
+    border-left-color: var(--violet-300);
+    animation: orbit-ccw 1.8s linear infinite;
+  }
+}
+
+/* ============ 贴纸动画 keyframes ============ */
+@keyframes float {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  25%      { transform: translateY(-8px) rotate(1deg); }
+  50%      { transform: translateY(-4px) rotate(-1deg); }
+  75%      { transform: translateY(-10px) rotate(0.5deg); }
+}
+
+@keyframes float-slow {
+  0%, 100% { transform: translateY(0) translateX(0); opacity: 0.6; }
+  50%      { transform: translateY(-14px) translateX(6px); opacity: 0.85; }
+}
+
+@keyframes spin-slow {
+  from { transform: rotate(0deg); }
+  to   { transform: rotate(360deg); }
+}
+
+@keyframes breathe {
+  0%, 100% { opacity: 0.5; transform: scale(1); }
+  50%      { opacity: 1;   transform: scale(1.08); }
+}
+
+@keyframes drift-x {
+  0%, 100% { transform: translateX(0); }
+  50%      { transform: translateX(12px); }
+}
+
+@layer utilities {
+  .animate-twinkle {
+    animation: twinkle 3s ease-in-out infinite;
+  }
+  .animate-spell-pulse {
+    animation: spell-pulse 2.5s ease-in-out infinite;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+  body::before {
+    animation: none;
+  }
 }

@@ -46,6 +46,24 @@ export interface Shot {
   status: ShotStatus;
   error: string | null;
   capturedAt: string;
+  isFavorited: boolean;
+  folderId: string | null;
+}
+
+export interface Folder {
+  id: string;
+  sessionId: string;
+  name: string;
+  createdAt: string;
+}
+
+/** PATCH /api/shots/:id 可更新的字段（全部可选） */
+export interface ShotPatch {
+  title?: string;
+  tags?: string[];
+  docType?: DocType;
+  isFavorited?: boolean;
+  folderId?: string | null;
 }
 
 export interface SearchHit {
