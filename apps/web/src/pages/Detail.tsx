@@ -8,6 +8,7 @@ import { EditShotDialog } from "../components/EditShotDialog";
 import { ShotCardMenu } from "../components/ShotCardMenu";
 import { splitByTerms } from "../highlight";
 import { MouseParticleField } from "../components/MouseParticleField";
+import { useToast } from "../toast";
 
 export default function Detail() {
   const { id } = useParams();
@@ -19,26 +20,55 @@ export default function Detail() {
   const [error, setError] = useState("");
   const [editing, setEditing] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [retrying, setRetrying] = useState(false);
+  const { notify } = useToast();
 
   const reload = () => {
     if (!id) return;
-    api.getShot(id).then(setShot).catch((err) => setError(String(err)));
+    api
+      .getShot(id)
+      .then((next) => {
+        setShot(next);
+        setError("");
+      })
+      .catch((err) => setError((err as Error).message));
   };
 
   useEffect(() => {
     if (!id) return;
-    api.getShot(id).then(setShot).catch((err) => setError(String(err)));
+    api
+      .getShot(id)
+      .then((next) => {
+        setShot(next);
+        setError("");
+      })
+      .catch((err) => setError((err as Error).message));
     api.listFolders().then((res) => setFolders(res.folders)).catch(() => undefined);
   }, [id]);
 
-  const notify = (msg: string) => window.alert(msg);
+  const parsing = shot?.status === "pending" || shot?.status === "processing";
+
+  // 解析中的截图在详情页也要自动刷新，否则会一直停在“显现中”
+  useEffect(() => {
+    if (!id || !parsing) return;
+    let ticks = 0;
+    const timer = setInterval(() => {
+      ticks += 1;
+      if (ticks > 120) {
+        clearInterval(timer);
+        return;
+      }
+      api.getShot(id).then(setShot).catch(() => undefined);
+    }, 1500);
+    return () => clearInterval(timer);
+  }, [id, parsing]);
 
   const handleToggleFavorite = async (s: Shot) => {
     try {
       await api.setFavorite(s.id, !s.isFavorited);
       reload();
     } catch (e) {
-      notify((e as Error).message);
+      notify((e as Error).message, "error");
     }
   };
   const handleMoveToFolder = async (s: Shot, folderId: string | null) => {
@@ -46,7 +76,7 @@ export default function Detail() {
       await api.moveToFolder(s.id, folderId);
       reload();
     } catch (e) {
-      notify((e as Error).message);
+      notify((e as Error).message, "error");
     }
   };
   const handleSaveEdit = async (s: Shot, patch: ShotPatch) => {
@@ -55,15 +85,28 @@ export default function Detail() {
       setEditing(false);
       reload();
     } catch (e) {
-      notify((e as Error).message);
+      notify((e as Error).message, "error");
+      // 抛给 EditShotDialog：失败时保持弹窗打开
+      throw e;
     }
   };
   const handleCopy = async (s: Shot) => {
     try {
-      await api.copyImage(s.id);
-      notify("已复制到剪贴板");
+      const result = await api.copyImage(s.id);
+      notify(result === "clipboard" ? "已复制到剪贴板" : "剪贴板不可用，已改为下载图片", "success");
     } catch (e) {
-      notify((e as Error).message);
+      notify((e as Error).message, "error");
+    }
+  };
+  const handleRetry = async (s: Shot) => {
+    setRetrying(true);
+    try {
+      await api.retryShot(s.id);
+      reload();
+    } catch (e) {
+      notify((e as Error).message, "error");
+    } finally {
+      setRetrying(false);
     }
   };
   const confirmDelete = async () => {
@@ -72,11 +115,18 @@ export default function Detail() {
       await api.deleteShot(shot.id);
       navigate("/");
     } catch (e) {
-      notify((e as Error).message);
+      notify((e as Error).message, "error");
     }
   };
 
-  if (error) return <div className="p-6 text-base text-danger">{error}</div>;
+  if (error) {
+    return (
+      <div className="p-6">
+        <Link to="/" className="text-base text-amber-300 hover:text-amber-200">← 返回魔法工作台</Link>
+        <p className="mt-3 text-base text-danger">{error}</p>
+      </div>
+    );
+  }
   if (!shot) return <div className="p-6 text-base text-ink-soft">水晶正在显现…</div>;
 
   const terms = query ? [query] : [];
@@ -91,6 +141,20 @@ export default function Detail() {
           ← 返回魔法工作台
         </Link>
       </div>
+
+      {shot.status === "failed" ? (
+        <div className="panel flex items-center justify-between gap-3 border-red-400/40 p-3 text-sm">
+          <span className="text-danger">识别失败：{shot.error ?? "未知原因"}</span>
+          <button
+            type="button"
+            className="chip min-w-[5.5rem] shrink-0 disabled:opacity-50"
+            disabled={retrying}
+            onClick={() => handleRetry(shot)}
+          >
+            {retrying ? "重试中…" : "重试识别"}
+          </button>
+        </div>
+      ) : null}
 
       <div className="grid gap-4 md:grid-cols-2">
         <div className="panel group relative overflow-hidden p-2">
@@ -168,6 +232,28 @@ export default function Detail() {
         </p>
       </section>
     </div>
+    {/* 详情页没有侧栏，固定一个回到工作台的入口，滚到任何位置都能回去 */}
+    <Link
+      to="/"
+      aria-label="回到工作台"
+      title="回到工作台"
+      className="fixed bottom-5 right-4 z-40 flex h-11 w-11 items-center justify-center rounded-full border border-violet-400/35 bg-night-2/90 text-violet-200 shadow-[0_0_26px_-6px_rgba(139,92,246,0.85)] backdrop-blur transition hover:border-amber-300/60 hover:text-amber-200"
+    >
+      <svg
+        className="h-5 w-5"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden
+      >
+        <path d="M4 10.5 12 4l8 6.5" />
+        <path d="M6 9.5V19a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1V9.5" />
+        <path d="M10 20v-5h4v5" />
+      </svg>
+    </Link>
     <EditShotDialog open={editing} shot={editing ? shot : null} onClose={() => setEditing(false)} onSave={handleSaveEdit} />
     <ConfirmDialog
       open={deleting}

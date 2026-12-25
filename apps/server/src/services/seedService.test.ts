@@ -12,6 +12,7 @@ describe("预置数据灌入", () => {
 
     const service = createSeedService({
       seedDir: dir,
+      uploadDir: dir,
       insertPending: vi.fn(),
       updateResult: vi.fn(),
     });
@@ -26,6 +27,7 @@ describe("预置数据灌入", () => {
 
     const service = createSeedService({
       seedDir: dir,
+      uploadDir: dir,
       insertPending: vi.fn(),
       updateResult: vi.fn(),
     });

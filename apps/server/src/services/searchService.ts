@@ -1,5 +1,6 @@
 import type { SearchHit, SearchResponse } from "@snaprevive/shared";
 import { fuse, highlightTerms } from "../lib/search";
+import type { RerankOutcome } from "../lib/rerank";
 import type { IndexedShot } from "../lib/types";
 
 export interface SearchDeps {
@@ -7,8 +8,10 @@ export interface SearchDeps {
   embed: (texts: string[]) => Promise<number[][]>;
   rerank: (
     query: string,
-    candidates: Array<Pick<IndexedShot, "id" | "title" | "summary" | "docType" | "contentTime" | "entities" | "tags">>,
-  ) => Promise<Array<{ id: string; score: number; reason: string }> | null>;
+    candidates: Array<
+      Pick<IndexedShot, "id" | "title" | "summary" | "docType" | "contentTime" | "entities" | "tags" | "ocrText">
+    >,
+  ) => Promise<RerankOutcome | null>;
   preset?: (query: string) => SearchResponse | null;
 }
 
@@ -20,7 +23,9 @@ function pickHighlights(terms: string[], shot: IndexedShot): string[] {
 export function createSearchService(deps: SearchDeps) {
   return async function search(sessionId: string, query: string): Promise<SearchResponse> {
     const shots = await deps.loadShots(sessionId);
-    if (shots.length === 0) return { results: [], degraded: false, mode: "hybrid" };
+    if (shots.length === 0) {
+      return { results: [], total: 0, hasMore: false, degraded: false, mode: "hybrid", answer: null };
+    }
 
     let queryEmbedding: number[] | null = null;
     try {
@@ -30,34 +35,40 @@ export function createSearchService(deps: SearchDeps) {
     }
 
     const fused = fuse(query, queryEmbedding, shots);
-    const terms = highlightTerms(query, fused.slice(0, 20).map((r) => r.shot));
+    const candidates = fused.slice(0, 20);
+    const terms = highlightTerms(query, candidates.map((r) => r.shot));
 
-    let items: SearchHit[] = fused.slice(0, 5).map(({ shot, score }) => ({
+    // 先为 top-20 建完整候选池，否则重排只能在前 5 名内换顺序
+    const pool: SearchHit[] = candidates.map(({ shot, score }) => ({
       id: shot.id,
       score,
       reason: "",
       highlights: pickHighlights(terms, shot),
     }));
 
+    let items: SearchHit[] = pool.slice(0, 20);
+    let answer: string | null = null;
+
     const rearranged = await deps.rerank(
       query,
-      fused.slice(0, 20).map(({ shot: s }) => ({
+      candidates.map(({ shot: s }) => ({
         id: s.id, title: s.title, summary: s.summary, docType: s.docType,
-        contentTime: s.contentTime, entities: s.entities, tags: s.tags,
+        contentTime: s.contentTime, entities: s.entities, tags: s.tags, ocrText: s.ocrText,
       })),
     );
 
     if (rearranged) {
-      const byId = new Map(items.map((item) => [item.id, item]));
+      answer = rearranged.answer;
+      const byId = new Map(pool.map((item) => [item.id, item]));
       const ordered: SearchHit[] = [];
-      for (const item of rearranged) {
+      for (const item of rearranged.items) {
         const base = byId.get(item.id);
         if (!base) continue;
-        ordered.push({ ...base, score: item.score, reason: item.reason });
         byId.delete(item.id);
+        ordered.push({ ...base, score: item.score, reason: item.reason });
       }
       for (const leftover of byId.values()) ordered.push(leftover);
-      items = ordered.slice(0, 5);
+      items = ordered.slice(0, 20);
     } else if (!queryEmbedding && deps.preset) {
       const preset = deps.preset(query);
       if (preset) return preset;
@@ -65,8 +76,11 @@ export function createSearchService(deps: SearchDeps) {
 
     return {
       results: items,
+      total: fused.length,
+      hasMore: fused.length > items.length,
       degraded: !rearranged,
       mode: queryEmbedding ? "hybrid" : "lexical",
+      answer,
     };
   };
 }

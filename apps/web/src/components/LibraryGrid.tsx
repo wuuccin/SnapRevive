@@ -2,6 +2,7 @@ import type { Shot, ShotPatch } from "@snaprevive/shared";
 import { useState } from "react";
 import { api } from "../api";
 import { useLibrary } from "../library";
+import { useToast } from "../toast";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { EditShotDialog } from "./EditShotDialog";
 import { ShotGrid } from "./ShotGrid";
@@ -11,20 +12,22 @@ export function LibraryGrid(props: {
   shots: Shot[];
   query?: string;
   reasons?: Record<string, string>;
+  highlights?: Record<string, string[]>;
+  rail?: boolean;
   onPickQuery?: (query: string) => void;
+  onShotDeleted?: (id: string) => void;
 }) {
   const { folders, refresh } = useLibrary();
+  const { notify } = useToast();
   const [editing, setEditing] = useState<Shot | null>(null);
   const [deleting, setDeleting] = useState<Shot | null>(null);
-
-  const notify = (message: string) => window.alert(message);
 
   async function toggleFavorite(shot: Shot) {
     try {
       await api.setFavorite(shot.id, !shot.isFavorited);
       await refresh();
     } catch (e) {
-      notify((e as Error).message);
+      notify((e as Error).message, "error");
     }
   }
 
@@ -33,7 +36,7 @@ export function LibraryGrid(props: {
       await api.moveToFolder(shot.id, folderId);
       await refresh();
     } catch (e) {
-      notify((e as Error).message);
+      notify((e as Error).message, "error");
     }
   }
 
@@ -42,16 +45,18 @@ export function LibraryGrid(props: {
       await api.updateShot(shot.id, patch);
       await refresh();
     } catch (e) {
-      notify((e as Error).message);
+      notify((e as Error).message, "error");
+      // 抛给 EditShotDialog：保存失败时保持弹窗打开，避免用户输入丢失
+      throw e;
     }
   }
 
   async function copy(shot: Shot) {
     try {
-      await api.copyImage(shot.id);
-      notify("已复制到剪贴板");
+      const result = await api.copyImage(shot.id);
+      notify(result === "clipboard" ? "已复制到剪贴板" : "剪贴板不可用，已改为下载图片", "success");
     } catch (e) {
-      notify((e as Error).message);
+      notify((e as Error).message, "error");
     }
   }
 
@@ -59,10 +64,11 @@ export function LibraryGrid(props: {
     if (!deleting) return;
     try {
       await api.deleteShot(deleting.id);
+      props.onShotDeleted?.(deleting.id);
       setDeleting(null);
       await refresh();
     } catch (e) {
-      notify((e as Error).message);
+      notify((e as Error).message, "error");
     }
   }
 
@@ -72,6 +78,8 @@ export function LibraryGrid(props: {
         shots={props.shots}
         query={props.query}
         reasons={props.reasons}
+        highlights={props.highlights}
+        rail={props.rail}
         onPickQuery={props.onPickQuery}
         folders={folders}
         onToggleFavorite={toggleFavorite}

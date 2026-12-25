@@ -1,17 +1,17 @@
-import { DOC_TYPES, type Shot } from "@snaprevive/shared";
+import { DOC_TYPES } from "@snaprevive/shared";
 
 export function CategoryBars({
-  shots,
+  byDocType,
   value,
   onChange,
 }: {
-  shots: Shot[];
+  byDocType: Record<string, number>;
   value: string;
   onChange: (type: string) => void;
 }) {
   const counts = DOC_TYPES.map((type) => ({
     type,
-    count: shots.filter((s) => s.docType === type).length,
+    count: byDocType[type] ?? 0,
   }));
   const total = counts.reduce((sum, c) => sum + c.count, 0) || 1;
   const active = value === "全部" ? "" : value;

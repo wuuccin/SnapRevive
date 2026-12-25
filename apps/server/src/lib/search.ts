@@ -77,15 +77,20 @@ export function fuse(
   now = new Date(),
 ): RankedShot[] {
   const hint = parseTimeHint(query, now);
+  // 时间词是硬过滤：查询“上个月”就不再让其他月份的高分结果混进来
+  const scoped = hint
+    ? shots.filter(
+        (shot) =>
+          inRange(shot.contentTime, hint.from, hint.to) ||
+          inRange(shot.capturedAt.slice(0, 10), hint.from, hint.to),
+      )
+    : shots;
 
-  const ranked = shots.map((shot) => {
+  const ranked = scoped.map((shot) => {
     const vector = queryEmbedding ? cosine(queryEmbedding, shot.embedding) : 0;
     const lexical = lexicalScore(query, shot);
     const type = typeScore(query, shot);
-    const hinted = hint
-      ? inRange(shot.contentTime, hint.from, hint.to) || inRange(shot.capturedAt.slice(0, 10), hint.from, hint.to)
-      : false;
-    const recency = hinted ? 1 : recencyScore(shot.capturedAt, now);
+    const recency = recencyScore(shot.capturedAt, now);
 
     const score = 0.6 * vector + 0.2 * lexical + 0.1 * recency + 0.1 * type;
     return { shot, score };

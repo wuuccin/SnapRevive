@@ -16,7 +16,7 @@ async function makeApp() {
   const uploadDir = await mkdtemp(join(tmpdir(), "snaprevive-"));
   return buildApp({
     pipeline: { push: vi.fn(), size: () => 0 },
-    search: async () => ({ results: [], degraded: false, mode: "hybrid" }),
+    search: async () => ({ results: [], total: 0, hasMore: false, degraded: false, mode: "hybrid", answer: null }),
     resetSession: vi.fn(async () => undefined),
     seed: async () => ({ seeded: 0, skipped: 0 }),
     uploadDir,
@@ -44,7 +44,7 @@ describe("HTTP 接口", () => {
     const push = vi.fn();
     const app = buildApp({
       pipeline: { push, size: () => 0 },
-      search: async () => ({ results: [], degraded: false, mode: "hybrid" }),
+      search: async () => ({ results: [], total: 0, hasMore: false, degraded: false, mode: "hybrid", answer: null }),
       resetSession: vi.fn(async () => undefined),
       seed: async () => ({ seeded: 0, skipped: 0 }),
       uploadDir: await mkdtemp(join(tmpdir(), "snaprevive-")),
@@ -67,7 +67,7 @@ describe("HTTP 接口", () => {
     });
 
     expect(res.statusCode).toBe(200);
-    expect(res.json()).toEqual({ ids: ["database-shot-id"] });
+    expect(res.json()).toEqual({ ids: ["database-shot-id"], failed: [] });
     expect(push).toHaveBeenCalledWith(expect.objectContaining({ shotId: "database-shot-id" }));
     await app.close();
   });
@@ -91,7 +91,14 @@ describe("HTTP 接口", () => {
       payload: { query: "交材料" },
     });
     expect(res.statusCode).toBe(200);
-    expect(res.json()).toEqual({ results: [], degraded: false, mode: "hybrid" });
+    expect(res.json()).toEqual({
+      results: [],
+      total: 0,
+      hasMore: false,
+      degraded: false,
+      mode: "hybrid",
+      answer: null,
+    });
     await app.close();
   });
 
@@ -99,7 +106,7 @@ describe("HTTP 接口", () => {
     const resetSession = vi.fn(async () => undefined);
     const app = buildApp({
       pipeline: { push: vi.fn(), size: () => 0 },
-      search: async () => ({ results: [], degraded: false, mode: "hybrid" }),
+      search: async () => ({ results: [], total: 0, hasMore: false, degraded: false, mode: "hybrid", answer: null }),
       resetSession,
       seed: async () => ({ seeded: 0, skipped: 0 }),
       uploadDir: await mkdtemp(join(tmpdir(), "snaprevive-")),

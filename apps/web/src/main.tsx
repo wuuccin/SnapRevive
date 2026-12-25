@@ -2,12 +2,17 @@ import React from "react";
 import ReactDOM from "react-dom/client";
 import { BrowserRouter } from "react-router-dom";
 import App from "./App";
+import { CursorStarlight } from "./components/CursorStarlight";
 import "./index.css";
+import { ToastProvider } from "./toast";
 
 ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
   <React.StrictMode>
     <BrowserRouter>
-      <App />
+      <ToastProvider>
+        <CursorStarlight />
+        <App />
+      </ToastProvider>
     </BrowserRouter>
   </React.StrictMode>,
 );

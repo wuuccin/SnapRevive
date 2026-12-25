@@ -38,6 +38,24 @@ describe("识别流水线", () => {
     expect(updated[0]).toEqual({ id: "shot-1", title: "交材料" });
   });
 
+  it("向量化失败时仍保存识别结果", async () => {
+    const saved: Array<{ id: string; embedding: number[] | null }> = [];
+    const failed: string[] = [];
+    const pipeline = createPipeline({
+      analyze: async () => ({ fields, raw: {} }),
+      embed: async () => { throw new Error("向量接口挂了"); },
+      repo: {
+        updateShotResult: async (id, _result, embedding) => { saved.push({ id, embedding }); },
+        markShotFailed: async (id) => { failed.push(id); },
+      },
+    }, 1);
+
+    pipeline.push({ shotId: "shot-3", buffer: Buffer.from("x"), mime: "image/png" });
+    await waitFor(() => saved.length === 1);
+    expect(saved[0]).toEqual({ id: "shot-3", embedding: null });
+    expect(failed).toHaveLength(0);
+  });
+
   it("失败时标记错误且不抛出", async () => {
     const failed: Array<{ id: string; error: string }> = [];
     const pipeline = createPipeline({

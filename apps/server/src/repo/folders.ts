@@ -33,6 +33,20 @@ export async function getFolderById(id: string, sessionId: string): Promise<Fold
   return rows[0] ? toFolder(rows[0]) : null;
 }
 
+export async function folderNameExists(
+  sessionId: string,
+  name: string,
+  excludeId?: string,
+): Promise<boolean> {
+  const { rows } = await getPool().query(
+    `SELECT 1 FROM folders WHERE session_id = $1 AND name = $2 ${
+      excludeId ? "AND id <> $3" : ""
+    } LIMIT 1`,
+    excludeId ? [sessionId, name, excludeId] : [sessionId, name],
+  );
+  return rows.length > 0;
+}
+
 export async function createFolder(sessionId: string, name: string): Promise<Folder> {
   const { rows } = await getPool().query<FolderRow>(
     "INSERT INTO folders (session_id, name) VALUES ($1, $2) RETURNING *",

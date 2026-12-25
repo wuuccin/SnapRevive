@@ -1,3 +1,4 @@
+import { fetchWithRetry } from "./http";
 import { parseShotFields, type ParsedShotFields } from "./modelJson";
 import { modelConfig, type ModelConfig } from "./modelConfig";
 
@@ -8,7 +9,7 @@ export const VISION_PROMPT = [
   "- summary：2-3 句中文摘要",
   "- doc_type：必须是以下之一：聊天记录、通知公告、网页文章、海报活动、订单支付、凭证票据、证件信息、其他",
   "- content_time：截图内容中提到的时间，格式 YYYY-MM-DD；只有相对时间时按今天换算；无法确定填 null",
-  "- location：地点，没有填 null",
+  "- location：地点，优先返回城市名（如「杭州」），没有填 null",
   '- entities：数组，元素为 {"type":"person|org|amount|phone|order_no|url|date","value":"..."}',
   "- tags：3-8 个中文标签",
   "- ocr_text：截图中的完整文字，保持原顺序",
@@ -47,14 +48,18 @@ export async function analyzeImage(
   mime: string,
   config: ModelConfig = modelConfig(),
 ): Promise<VisionResult> {
-  const response = await fetch(`${config.baseUrl}/chat/completions`, {
-    method: "POST",
-    headers: {
-      "content-type": "application/json",
-      authorization: `Bearer ${config.apiKey}`,
+  const response = await fetchWithRetry(
+    `${config.baseUrl}/chat/completions`,
+    {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        authorization: `Bearer ${config.apiKey}`,
+      },
+      body: JSON.stringify(buildVisionBody(imageBase64, mime)),
     },
-    body: JSON.stringify(buildVisionBody(imageBase64, mime)),
-  });
+    { timeoutMs: 30000, retries: 1 },
+  );
 
   if (!response.ok) {
     throw new Error(`视觉模型请求失败: ${response.status}`);

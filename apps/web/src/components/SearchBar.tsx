@@ -10,18 +10,17 @@ export function SearchBar(props: {
         event.preventDefault();
         props.onSubmit();
       }}
-      className="spell-ring group flex items-center gap-2.5 rounded-2xl border border-violet-500/30 bg-night-2/80 px-4 py-2.5 shadow-crystal backdrop-blur-md"
+      className="spell-ring group flex items-center gap-2.5 rounded-xl border border-violet-500/25 bg-night/45 px-3 py-1.5 transition"
     >
       <svg
-        className="ml-0.5 h-6 w-6 shrink-0 text-violet-300 transition group-focus-within:text-amber-300"
-        width="24"
-        height="24"
+        className="ml-0.5 h-5 w-5 shrink-0 text-violet-300 transition group-focus-within:text-amber-300"
         viewBox="0 0 24 24"
         fill="none"
         stroke="currentColor"
         strokeWidth="1.8"
         strokeLinecap="round"
         strokeLinejoin="round"
+        aria-hidden
       >
         <circle cx="11" cy="11" r="6" />
         <path d="m20 20-3.5-3.5" />
@@ -32,9 +31,13 @@ export function SearchBar(props: {
         value={props.value}
         onChange={(event) => props.onChange(event.target.value)}
         placeholder="念出你记得的画面，比如：上个月那张说周三交材料的截图"
-        className="flex-1 bg-transparent px-1 py-2 text-lg text-ink outline-none placeholder:text-violet-400/70"
+        className="min-w-0 flex-1 bg-transparent px-1 py-2 text-base text-ink outline-none placeholder:text-violet-400/60 sm:text-lg"
       />
-      <button type="submit" disabled={props.busy} className="btn-primary flex items-center gap-1.5 px-6 py-2.5 text-base">
+      <button
+        type="submit"
+        disabled={props.busy}
+        className="btn-primary flex shrink-0 items-center gap-1.5 !px-4 !py-2 text-sm sm:!px-5 sm:text-base"
+      >
         {props.busy ? (
           <>
             <span className="magic-spinner" />
@@ -50,6 +53,7 @@ export function SearchBar(props: {
               strokeWidth="2"
               strokeLinecap="round"
               strokeLinejoin="round"
+              aria-hidden
             >
               <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83" />
             </svg>

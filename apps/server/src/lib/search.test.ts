@@ -67,6 +67,19 @@ describe("关键词打分与融合", () => {
     expect(ranked[0].shot.id).toBe("b");
   });
 
+  it("时间词会硬过滤掉区间外的截图", () => {
+    const thisMonth = shot({
+      id: "c", title: "本月行程", embedding: [1, 0],
+      contentTime: "2026-11-10", capturedAt: "2026-11-10T00:00:00.000Z",
+    });
+    const lastMonth = shot({
+      id: "d", title: "上个月行程", embedding: [1, 0],
+      contentTime: "2026-10-10", capturedAt: "2026-10-10T00:00:00.000Z",
+    });
+    const ranked = fuse("本月的行程", [1, 0], [thisMonth, lastMonth], new Date(2026, 10, 30));
+    expect(ranked.map((item) => item.shot.id)).toEqual(["c"]);
+  });
+
   it("高亮词来自查询且能在文本中找到", () => {
     const terms = highlightTerms("交材料", [material]);
     expect(terms.length).toBeGreaterThan(0);

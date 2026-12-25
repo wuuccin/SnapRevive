@@ -1,13 +1,14 @@
 import type { Folder, Shot } from "@snaprevive/shared";
 import { Link } from "react-router-dom";
-import { api } from "../api";
 import { splitByTerms } from "../highlight";
+import { CardArt } from "./CardArt";
 import { ShotCardMenu } from "./ShotCardMenu";
 
 export function ShotCard(props: {
   shot: Shot;
   query?: string;
   reason?: string;
+  highlights?: string[];
   index?: number;
   featured?: boolean;
   folders?: Folder[];
@@ -17,29 +18,32 @@ export function ShotCard(props: {
   onCopy?: (shot: Shot) => void;
   onDelete?: (shot: Shot) => void;
 }) {
-  const terms = props.query ? [props.query] : [];
+  const terms =
+    props.highlights && props.highlights.length > 0
+      ? props.highlights
+      : props.query
+        ? [props.query]
+        : [];
   const delay = `${Math.min((props.index ?? 0) * 40, 400)}ms`;
   const hasMenu = !!(props.onDelete || props.onEdit || props.onCopy || props.onToggleFavorite);
   return (
+    <div className="group relative animate-fade-up" style={{ animationDelay: delay }}>
     <Link
       to={`/s/${props.shot.id}${props.query ? `?q=${encodeURIComponent(props.query)}` : ""}`}
-      style={{ animationDelay: delay }}
-      className={`group block animate-fade-up overflow-hidden rounded-xl border bg-night-2/60 backdrop-blur-sm transition duration-300 hover:-translate-y-1 ${
+      className={`block overflow-hidden rounded-xl border bg-night-2/60 backdrop-blur-sm transition duration-300 hover:-translate-y-1 ${
         props.featured
           ? "border-amber-400/70 shadow-lift ring-1 ring-amber-300/40"
           : "border-violet-500/25 crystal-card"
       }`}
     >
-      <div className="relative aspect-[4/3] bg-violet-950/40">
-        {props.shot.status === "done" ? (
-          <img
-            src={api.imageUrl(props.shot.id)}
-            alt={props.shot.title}
-            loading="lazy"
-            className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.03]"
-          />
-        ) : (
-          <div className="flex h-full items-center justify-center text-base text-ink-soft">
+      <div className="relative">
+        <CardArt shot={props.shot} />
+        <span className="poster-badge">{props.shot.docType}</span>
+        <span className="poster-time">
+          {(props.shot.contentTime ?? props.shot.capturedAt).slice(5, 10)}
+        </span>
+        {props.shot.status !== "done" ? (
+          <div className="absolute inset-0 z-[3] flex items-center justify-center bg-night/55 text-sm text-ink-soft backdrop-blur-[2px]">
             {props.shot.status === "failed" ? (
               <span className="text-danger">识别失败</span>
             ) : (
@@ -49,31 +53,20 @@ export function ShotCard(props: {
               </span>
             )}
           </div>
-        )}
+        ) : null}
         {props.featured ? (
-          <span className="absolute left-2 top-2 rounded-full bg-gradient-to-r from-amber-300 to-amber-500 px-2.5 py-1 text-xs font-semibold text-night-3 shadow-sm">
+          <span className="absolute bottom-2 left-2 z-[2] rounded-full bg-gradient-to-r from-amber-300 to-amber-500 px-2.5 py-1 text-xs font-semibold text-night-3 shadow-sm">
             ✨ 最佳匹配
           </span>
         ) : props.reason ? (
-          <span className="absolute left-2 top-2 rounded-full bg-violet-600 px-2.5 py-1 text-xs text-white shadow-sm">
+          <span className="absolute bottom-2 left-2 z-[2] rounded-full bg-violet-600 px-2.5 py-1 text-xs text-white shadow-sm">
             命中
           </span>
         ) : null}
         {props.shot.dupCount > 1 ? (
-          <span className="absolute bottom-2 right-2 rounded-full bg-night-2/80 px-2 py-0.5 text-xs text-violet-300 shadow-sm">
+          <span className="absolute bottom-2 right-2 z-[2] rounded-full bg-night-2/80 px-2 py-0.5 text-xs text-violet-300 shadow-sm">
             ×{props.shot.dupCount}
           </span>
-        ) : null}
-        {hasMenu ? (
-          <ShotCardMenu
-            shot={props.shot}
-            folders={props.folders ?? []}
-            onToggleFavorite={props.onToggleFavorite ?? (() => {})}
-            onEdit={props.onEdit ?? (() => {})}
-            onMoveToFolder={props.onMoveToFolder ?? (() => {})}
-            onCopy={props.onCopy ?? (() => {})}
-            onDelete={props.onDelete ?? (() => {})}
-          />
         ) : null}
       </div>
       <div className="space-y-1.5 px-3.5 pb-3.5 pt-2.5">
@@ -88,9 +81,9 @@ export function ShotCard(props: {
             </span>
           ))}
         </div>
-        <div className="truncate text-xs text-ink-soft">
-          {props.shot.docType} · {props.shot.contentTime ?? props.shot.capturedAt.slice(0, 10)}
-        </div>
+        {props.shot.summary ? (
+          <div className="line-clamp-2 text-xs leading-relaxed text-ink-dim">{props.shot.summary}</div>
+        ) : null}
         {props.reason ? (
           <div className="line-clamp-2 rounded bg-violet-500/15 px-2 py-1.5 text-xs leading-relaxed text-violet-200">
             {props.reason}
@@ -108,5 +101,17 @@ export function ShotCard(props: {
         </div>
       </div>
     </Link>
+      {hasMenu ? (
+        <ShotCardMenu
+          shot={props.shot}
+          folders={props.folders ?? []}
+          onToggleFavorite={props.onToggleFavorite ?? (() => {})}
+          onEdit={props.onEdit ?? (() => {})}
+          onMoveToFolder={props.onMoveToFolder ?? (() => {})}
+          onCopy={props.onCopy ?? (() => {})}
+          onDelete={props.onDelete ?? (() => {})}
+        />
+      ) : null}
+    </div>
   );
 }

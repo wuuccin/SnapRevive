@@ -5,8 +5,8 @@ import type { ModelConfig } from "./modelConfig";
 const config: ModelConfig = { apiKey: "k", baseUrl: "https://example.test/v1" };
 
 const candidates = [
-  { id: "a", title: "课程通知", summary: "周三交材料", docType: "聊天记录" as const, contentTime: null, entities: [], tags: ["课程"] },
-  { id: "b", title: "快递单", summary: "顺丰", docType: "订单支付" as const, contentTime: null, entities: [], tags: ["快递"] },
+  { id: "a", title: "课程通知", summary: "周三交材料", docType: "聊天记录" as const, contentTime: null, entities: [], tags: ["课程"], ocrText: "下周三前交材料" },
+  { id: "b", title: "快递单", summary: "顺丰", docType: "订单支付" as const, contentTime: null, entities: [], tags: ["快递"], ocrText: "顺丰单号 SF1234567890" },
 ];
 
 afterEach(() => vi.unstubAllGlobals());
@@ -18,7 +18,28 @@ describe("大模型重排", () => {
     }), { status: 200 })));
 
     const result = await rerank("交材料", candidates, config);
-    expect(result).toEqual([{ id: "a", score: 0.9, reason: "提到交材料" }]);
+    expect(result).toEqual({
+      items: [{ id: "a", score: 0.9, reason: "提到交材料" }],
+      answer: null,
+    });
+  });
+
+  it("同一次调用返回答案", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({
+      choices: [{ message: { content: '{"results":[{"id":"a","score":0.9,"reason":"提到交材料"}],"answer":"11 月 18 日前提交"}' } }],
+    }), { status: 200 })));
+
+    const result = await rerank("什么时候交材料", candidates, config);
+    expect(result?.answer).toBe("11 月 18 日前提交");
+  });
+
+  it("答案为空字符串时归一为 null", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({
+      choices: [{ message: { content: '{"results":[{"id":"a","score":0.9,"reason":"提到"}],"answer":"   "}' } }],
+    }), { status: 200 })));
+
+    const result = await rerank("交材料", candidates, config);
+    expect(result?.answer).toBeNull();
   });
 
   it("请求失败返回 null", async () => {

@@ -1,11 +1,12 @@
 import type { Shot } from "@snaprevive/shared";
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { FolderSidebar } from "../components/FolderSidebar";
 import { LibraryGrid } from "../components/LibraryGrid";
+import { LoadMore } from "../components/LoadMore";
 import { useLibrary } from "../library";
 
 export default function Folders() {
-  const { shots, folders, refresh } = useLibrary();
+  const { shots, folders, counts, refresh } = useLibrary();
   const [selected, setSelected] = useState<string | null>(null);
 
   const inFolder = (shot: Shot) => {
@@ -17,18 +18,6 @@ export default function Folders() {
 
   const visible = shots.filter(inFolder);
 
-  const counts = useMemo(() => {
-    const byFolder: Record<string, number> = {};
-    let favorites = 0;
-    let unfiled = 0;
-    for (const shot of shots) {
-      if (shot.isFavorited) favorites++;
-      if (shot.folderId == null) unfiled++;
-      else byFolder[shot.folderId] = (byFolder[shot.folderId] ?? 0) + 1;
-    }
-    return { favorites, unfiled, byFolder };
-  }, [shots]);
-
   return (
     <div className="space-y-3">
       <h1 className="label-cn-display text-2xl gold-text">收藏夹</h1>
@@ -37,10 +26,13 @@ export default function Folders() {
           folders={folders}
           selected={selected}
           onSelect={setSelected}
-          counts={counts}
+          counts={{ favorites: counts.favorites, unfiled: counts.unfiled, byFolder: counts.byFolder }}
           onChanged={refresh}
         />
-        <LibraryGrid shots={visible} />
+        <div className="space-y-3">
+          <LibraryGrid shots={visible} />
+          <LoadMore />
+        </div>
       </div>
     </div>
   );

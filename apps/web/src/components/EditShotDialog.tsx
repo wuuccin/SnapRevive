@@ -26,17 +26,23 @@ export function EditShotDialog(props: {
   if (!props.shot) return null;
 
   const addTag = () => {
-    const t = tagInput.trim();
-    if (t && !tags.includes(t)) setTags([...tags, t]);
+    const next = tagInput.trim().slice(0, 20);
+    if (next && tags.length < 20 && !tags.includes(next)) setTags([...tags, next]);
     setTagInput("");
   };
 
   const save = async () => {
     if (!props.shot) return;
+    // 用户可能打完标签直接点保存，onBlur 的 setState 还没进入当前闭包，这里补一次
+    const pending = tagInput.trim().slice(0, 20);
+    const finalTags =
+      pending && tags.length < 20 && !tags.includes(pending) ? [...tags, pending] : tags;
     setSaving(true);
     try {
-      await props.onSave(props.shot, { title: title.trim(), tags, docType });
+      await props.onSave(props.shot, { title: title.trim().slice(0, 100), tags: finalTags, docType });
       props.onClose();
+    } catch {
+      // 保存失败时保持弹窗打开，错误提示由调用方负责
     } finally {
       setSaving(false);
     }

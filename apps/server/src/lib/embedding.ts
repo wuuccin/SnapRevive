@@ -1,17 +1,22 @@
+import { fetchWithRetry } from "./http";
 import { modelConfig, type ModelConfig } from "./modelConfig";
 
 export async function embedTexts(texts: string[], config: ModelConfig = modelConfig()): Promise<number[][]> {
-  const response = await fetch(`${config.baseUrl}/embeddings`, {
-    method: "POST",
-    headers: {
-      "content-type": "application/json",
-      authorization: `Bearer ${config.apiKey}`,
+  const response = await fetchWithRetry(
+    `${config.baseUrl}/embeddings`,
+    {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        authorization: `Bearer ${config.apiKey}`,
+      },
+      body: JSON.stringify({
+        model: process.env.EMBEDDING_MODEL ?? "text-embedding-v3",
+        input: texts,
+      }),
     },
-    body: JSON.stringify({
-      model: process.env.EMBEDDING_MODEL ?? "text-embedding-v3",
-      input: texts,
-    }),
-  });
+    { timeoutMs: 20000, retries: 2 },
+  );
 
   if (!response.ok) {
     throw new Error(`向量接口请求失败: ${response.status}`);

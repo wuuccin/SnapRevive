@@ -1,16 +1,11 @@
-import type { Shot } from "@snaprevive/shared";
+import type { ShotCounts } from "@snaprevive/shared";
 
-export function StatsBar({ shots }: { shots: Shot[] }) {
-  const total = shots.length;
-  const done = shots.filter((s) => s.status === "done").length;
-  const processing = shots.filter((s) => s.status === "pending" || s.status === "processing").length;
-  const failed = shots.filter((s) => s.status === "failed").length;
-
+export function StatsBar({ counts }: { counts: ShotCounts }) {
   const items = [
-    { label: "总截图", value: total, dot: "bg-violet-500" },
-    { label: "已唤醒", value: done, dot: "bg-amber-400" },
-    { label: "解析中", value: processing, dot: "bg-violet-400" },
-    { label: "失败", value: failed, dot: "bg-red-400" },
+    { label: "总截图", value: counts.total, dot: "bg-violet-500" },
+    { label: "已唤醒", value: counts.done, dot: "bg-amber-400" },
+    { label: "解析中", value: counts.pending, dot: "bg-violet-400" },
+    { label: "失败", value: counts.failed, dot: "bg-red-400" },
   ];
 
   return (

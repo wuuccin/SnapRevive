@@ -7,6 +7,7 @@ import Demo from "./pages/Demo";
 import Folders from "./pages/Folders";
 import Overview from "./pages/Overview";
 import Todo from "./pages/Todo";
+import Trips from "./pages/Trips";
 import Workspace from "./pages/Workspace";
 
 export default function App() {
@@ -22,6 +23,7 @@ export default function App() {
         <Route path="/" element={<Workspace />} />
         <Route path="/overview" element={<Overview />} />
         <Route path="/categories" element={<Categories />} />
+        <Route path="/trips" element={<Trips />} />
         <Route path="/folders" element={<Folders />} />
         <Route path="/todo" element={<Todo />} />
       </Route>

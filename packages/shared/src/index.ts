@@ -48,6 +48,55 @@ export interface Shot {
   capturedAt: string;
   isFavorited: boolean;
   folderId: string | null;
+  /** 用户手动加入的待办状态 */
+  todoStatus: "open" | "done" | null;
+}
+
+/** 会话内截图统计（不随分页变化，用于导航与概览展示） */
+export interface ShotCounts {
+  total: number;
+  favorites: number;
+  unfiled: number;
+  byFolder: Record<string, number>;
+  byDocType: Record<string, number>;
+  byTag: Record<string, number>;
+  /** 用户自定义标签库（可能还没有任何截图使用，计数为 0） */
+  customTags: string[];
+  pending: number;
+  failed: number;
+  done: number;
+  todo: number;
+  openTodos: number;
+}
+
+/** GET /api/shots 分页响应 */
+export interface ShotListResponse {
+  shots: Shot[];
+  nextCursor: string | null;
+  counts: ShotCounts;
+}
+
+export interface TripDay {
+  date: string;
+  shots: Shot[];
+}
+
+/** 按地点与时间自动聚合出的一段行程 */
+export interface Trip {
+  key: string;
+  location: string;
+  name: string;
+  startDate: string;
+  endDate: string;
+  shots: Shot[];
+  days: TripDay[];
+}
+
+/** GET /api/timeline：即将到期 + 自动行程 + 手动待办 */
+export interface TimelineResponse {
+  due: Shot[];
+  trips: Trip[];
+  todos: Shot[];
 }
 
 export interface Folder {
@@ -64,6 +113,7 @@ export interface ShotPatch {
   docType?: DocType;
   isFavorited?: boolean;
   folderId?: string | null;
+  todoStatus?: "open" | "done" | null;
 }
 
 export interface SearchHit {
@@ -77,8 +127,12 @@ export type SearchMode = "hybrid" | "lexical" | "preset";
 
 export interface SearchResponse {
   results: SearchHit[];
+  total: number;
+  hasMore: boolean;
   degraded: boolean;
   mode: SearchMode;
+  /** 一句话答案；没有可依据的答案时为 null */
+  answer: string | null;
 }
 
 export const DOC_TYPE_KEYWORDS: Record<DocType, string[]> = {

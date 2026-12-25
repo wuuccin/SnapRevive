@@ -1,5 +1,5 @@
 import type { Folder, Shot } from "@snaprevive/shared";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 export function ShotCardMenu(props: {
   shot: Shot;
@@ -12,6 +12,7 @@ export function ShotCardMenu(props: {
 }) {
   const [open, setOpen] = useState(false);
   const [folderOpen, setFolderOpen] = useState(false);
+  const rootRef = useRef<HTMLDivElement>(null);
 
   const stop = (e: React.MouseEvent) => {
     e.preventDefault();
@@ -23,8 +24,24 @@ export function ShotCardMenu(props: {
     setFolderOpen(false);
   };
 
+  useEffect(() => {
+    if (!open) return;
+    const onPointerDown = (event: MouseEvent) => {
+      if (!rootRef.current?.contains(event.target as Node)) close();
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") close();
+    };
+    document.addEventListener("mousedown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [open]);
+
   return (
-    <div className="card-menu" onClick={stop}>
+    <div ref={rootRef} className="card-menu" onClick={stop}>
       <button
         className="card-menu-btn"
         onClick={(e) => {
@@ -32,14 +49,15 @@ export function ShotCardMenu(props: {
           setOpen((v) => !v);
         }}
         aria-label="操作"
+        aria-haspopup="menu"
+        aria-expanded={open}
       >
         ⋮
       </button>
       {open ? (
-        <>
-          <div className="fixed inset-0 z-20" onClick={close} />
-          <div className="card-menu-popup" onClick={stop}>
+          <div className="card-menu-popup" role="menu" onClick={stop}>
             <button
+              role="menuitem"
               className="card-menu-item"
               onClick={() => {
                 props.onToggleFavorite(props.shot);
@@ -49,6 +67,7 @@ export function ShotCardMenu(props: {
               {props.shot.isFavorited ? "★ 取消收藏" : "☆ 收藏"}
             </button>
             <button
+              role="menuitem"
               className="card-menu-item"
               onClick={() => {
                 props.onEdit(props.shot);
@@ -58,7 +77,10 @@ export function ShotCardMenu(props: {
               ✏️ 编辑信息
             </button>
 
-            <div
+            <button
+              type="button"
+              role="menuitem"
+              aria-expanded={folderOpen}
               className="card-menu-item"
               onClick={(e) => {
                 stop(e);
@@ -66,10 +88,11 @@ export function ShotCardMenu(props: {
               }}
             >
               📁 移入收藏夹 {folderOpen ? "▴" : "▸"}
-            </div>
+            </button>
             {folderOpen ? (
               <div className="mt-0.5 space-y-0.5 border-t border-violet-500/15 pt-1">
                 <button
+                  role="menuitem"
                   className="card-menu-item"
                   onClick={() => {
                     props.onMoveToFolder(props.shot, null);
@@ -81,6 +104,7 @@ export function ShotCardMenu(props: {
                 {props.folders.map((f) => (
                   <button
                     key={f.id}
+                    role="menuitem"
                     className="card-menu-item"
                     onClick={() => {
                       props.onMoveToFolder(props.shot, f.id);
@@ -99,6 +123,7 @@ export function ShotCardMenu(props: {
 
             <div className="my-1 border-t border-violet-500/15" />
             <button
+              role="menuitem"
               className="card-menu-item"
               onClick={() => {
                 props.onCopy(props.shot);
@@ -108,6 +133,7 @@ export function ShotCardMenu(props: {
               📋 复制图片
             </button>
             <button
+              role="menuitem"
               className="card-menu-item danger"
               onClick={() => {
                 props.onDelete(props.shot);
@@ -117,7 +143,6 @@ export function ShotCardMenu(props: {
               🗑 删除
             </button>
           </div>
-        </>
       ) : null}
     </div>
   );
